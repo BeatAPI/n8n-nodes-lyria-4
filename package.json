@@ -1,0 +1,65 @@
+{
+  "name": "n8n-nodes-lyria-4",
+  "version": "1.0.0",
+  "description": "n8n community node and zero-install native HTTP workflow for Lyria 4 API (lyria-4) via BeatAPI — 48 kHz M4A/WAV songs, cover/translate, extend, replace_section, instrumental upload, and lyrics.",
+  "keywords": [
+    "lyria-4",
+    "lyria-4-api",
+    "lyria-api",
+    "lyria-3-5",
+    "google-lyria",
+    "ai-music",
+    "ai-music-generation",
+    "ai-song-generator",
+    "text-to-music",
+    "music-api",
+    "audio-api",
+    "beatapi",
+    "n8n",
+    "n8n-nodes",
+    "n8n-community-node",
+    "n8n-community-node-package",
+    "workflow-automation"
+  ],
+  "license": "MIT",
+  "homepage": "https://beatapi.io/lyria-api",
+  "author": {
+    "name": "BeatAPI",
+    "email": "support@beatapi.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BeatAPI/n8n-nodes-lyria-4.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BeatAPI/n8n-nodes-lyria-4/issues"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('nodes/BeatApiLyria4/beatapi.svg','dist/nodes/BeatApiLyria4/beatapi.svg')\"",
+    "test": "npm run build && node tests/verify-package.mjs && node --test tests/native-workflow.test.mjs"
+  },
+  "files": [
+    "dist",
+    "workflows",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/BeatApiApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/BeatApiLyria4/BeatApiLyria4.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "n8n-workflow": "^1.82.0",
+    "typescript": "^5.8.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

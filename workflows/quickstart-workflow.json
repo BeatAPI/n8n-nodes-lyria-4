@@ -1,0 +1,52 @@
+{
+  "name": "BeatAPI Lyria 4 Quickstart",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "10000000-0000-4000-8000-000000000001",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "generate",
+        "model": "lyria-4",
+        "prompt": "Mandopop ballad, warm female vocal, acoustic guitar and soft piano, gentle strings in chorus",
+        "lyrics": "[Verse]\nThe night wind runs down the alley\n[Chorus]\nWe sing until the morning",
+        "title": "Alley Morning",
+        "bpm": 80,
+        "waitUntilDone": true
+      },
+      "id": "10000000-0000-4000-8000-000000000002",
+      "name": "BeatAPI Lyria 4",
+      "type": "n8n-nodes-lyria-4.beatApiLyria4",
+      "typeVersion": 1,
+      "position": [520, 300],
+      "credentials": {
+        "beatApiApi": {
+          "id": "REPLACE_WITH_YOUR_BEATAPI_CREDENTIAL_ID",
+          "name": "BeatAPI API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "BeatAPI Lyria 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

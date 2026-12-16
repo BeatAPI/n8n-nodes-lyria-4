@@ -1,0 +1,500 @@
+{
+  "id": "lyria4native2026",
+  "name": "Lyria 4 music generation with native HTTP",
+  "nodes": [
+    {
+      "id": "9718afa2-1164-44c4-a01f-508ad46c6e6a",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "446391a9-834d-47ae-81b5-dbf400d0851e",
+      "name": "Song settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "prompt",
+              "value": "City pop groove, warm analog synth bass, crisp funk guitar, shimmering electric piano, upbeat female vocal",
+              "type": "string",
+              "id": "99532fb9-11a7-4c2b-8d7a-adcd2fb99c87"
+            },
+            {
+              "name": "lyrics",
+              "value": "[Verse]\nNeon reflections across the wet avenue\n[Chorus]\nTurn up the radio, drive through the lights",
+              "type": "string",
+              "id": "c7166559-7d4b-4550-a169-6cb2d51110b2"
+            },
+            {
+              "name": "bpm",
+              "value": 112,
+              "type": "number",
+              "id": "9f27b9e3-9e94-4f88-88f1-82b6f0f029f1"
+            },
+            {
+              "name": "BEATAPI_MODEL",
+              "value": "lyria-4",
+              "type": "string",
+              "id": "387e5466-bd1a-4870-9785-9e7305d136bd"
+            },
+            {
+              "name": "deadline",
+              "value": "={{ Date.now() + 600000 }}",
+              "type": "number",
+              "id": "104b6d8d-b9ab-4816-b8d7-c1bb1a5af788"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d465d853-ae99-40ee-acb5-8ff61d1be2f2",
+      "name": "Create song",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.beatapi.io/v1/audios/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ 'audio-' + $workflow.id + '-' + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: $('Song settings').first().json.BEATAPI_MODEL, action: 'generate', prompt: $('Song settings').first().json.prompt, lyrics: $('Song settings').first().json.lyrics, bpm: $('Song settings').first().json.bpm } }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "autodetect"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "21226eb4-d882-4d4e-a6af-560fe568e0fd",
+      "name": "Created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d022addb-61e7-4fae-ac62-84606a481779",
+              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && typeof $json.body?.data?.id === 'string' && !!$json.body.data.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a34ceeb3-e3c7-441a-993e-4864ab4dcb21",
+      "name": "Retry create?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 240],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6d0a6837-affe-43e7-b0d1-4c1aa2de6532",
+              "leftValue": "={{ [429, 500, 502, 503, 504].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e6237253-239c-400b-8c45-14ed1898a77d",
+      "name": "Wait before submit retry",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [440, 260],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ (() => {\n  const hint = $json.headers?.['retry-after'];\n  const seconds = hint == null ? Number($json.body?.data?.poll_after_seconds ?? 5)\n    : Number.isFinite(Number(hint)) ? Number(hint) : (Date.parse(hint) - Date.now()) / 1000;\n  const remaining = ($('Song settings').first().json.deadline - Date.now()) / 1000;\n  return Math.max(0.1, Math.min(remaining, Number.isFinite(seconds) ? Math.max(1, seconds) : 5));\n})() }}",
+        "unit": "seconds"
+      },
+      "webhookId": "41ad1ad9-e826-4617-b0a3-1f23f332a87f"
+    },
+    {
+      "id": "859b97d2-97ef-4463-9c31-cc296e2e9324",
+      "name": "Submit time left?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 260],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f4fd9d72-fecd-4fac-964f-028fe3bc1ee6",
+              "leftValue": "={{ Date.now() < $('Song settings').first().json.deadline }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cc5c56e0-1b70-4bd8-bae6-a8799717792d",
+      "name": "Submit expired",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [220, 480],
+      "parameters": {
+        "errorMessage": "={{ 'Song submission timed out. Check your BeatAPI task history before starting another execution.' }}"
+      }
+    },
+    {
+      "id": "1b8646bd-ad61-400b-b2a6-bf6f42958c5e",
+      "name": "Create error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [900, 430],
+      "parameters": {
+        "errorMessage": "={{ 'Create song (HTTP ' + $json.statusCode + '): ' + ($json.body?.error?.message || $json.body?.data?.error?.message || $json.body?.data?.error_message || $json.body?.data?.status || 'unexpected response') }}"
+      }
+    },
+    {
+      "id": "c8475dde-d06e-455c-949c-35644a4b9a79",
+      "name": "Accepted task",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "2d459a9e-1841-451d-bba8-0bd79f1886d1",
+      "name": "Wait before poll",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1110, 0],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ (() => {\n  const hint = $json.headers?.['retry-after'];\n  const seconds = hint == null ? Number($json.body?.data?.poll_after_seconds ?? 5)\n    : Number.isFinite(Number(hint)) ? Number(hint) : (Date.parse(hint) - Date.now()) / 1000;\n  const remaining = ($('Song settings').first().json.deadline - Date.now()) / 1000;\n  return Math.max(0.1, Math.min(remaining, Number.isFinite(seconds) ? Math.max(1, seconds) : 5));\n})() }}",
+        "unit": "seconds"
+      },
+      "webhookId": "7281e872-1f87-4d65-baf6-5416d89873bc"
+    },
+    {
+      "id": "b6437a24-2f31-4a21-a3b3-bdd8745e9d38",
+      "name": "Poll time left?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1330, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc9269ef-da5d-46f3-b124-0a82b6273d5c",
+              "leftValue": "={{ Date.now() < $('Song settings').first().json.deadline }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a79804fc-7b0f-40ad-9e32-187abf6945a5",
+      "name": "Get task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1550, 0],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.beatapi.io/v1/tasks/{{ encodeURIComponent($('Accepted task').first().json.body.data.id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a69b5b87-fc08-46dd-8a11-1f689ea29889",
+      "name": "Audio ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1770, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "038f077e-51c1-487d-81cb-8dc5bac4902b",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body?.data?.status === 'succeeded' && !!($json.body.data.output?.url || $json.body.data.output?.tracks?.[0]?.audio_url || $json.body.data.output?.media?.[0]?.url) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ea46d894-9eb8-4087-88d5-f1707621471d",
+      "name": "Audio result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1990, -60],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "task_id",
+              "value": "={{ $json.body.data.id }}",
+              "type": "string",
+              "id": "7a0f8a53-83f5-46a4-997e-21ea52402138"
+            },
+            {
+              "name": "audio_url",
+              "value": "={{ $json.body.data.output?.url || $json.body.data.output?.tracks?.[0]?.audio_url || $json.body.data.output?.media?.[0]?.url }}",
+              "type": "string",
+              "id": "e81ab93f-c458-48b1-80b4-3d0a71a4b414"
+            },
+            {
+              "name": "image_url",
+              "value": "={{ $json.body.data.output?.tracks?.[0]?.image_url || '' }}",
+              "type": "string",
+              "id": "2c5d3a7f-2222-4a8e-991a-9a1d5e109022"
+            },
+            {
+              "name": "lyrics",
+              "value": "={{ $json.body.data.output?.tracks?.[0]?.lyrics || '' }}",
+              "type": "string",
+              "id": "88bb1c50-8f41-4719-bc56-48e0e61d34ef"
+            },
+            {
+              "name": "duration",
+              "value": "={{ $json.body.data.output?.tracks?.[0]?.duration ?? 0 }}",
+              "type": "number",
+              "id": "19aa82cc-5a12-4c71-8c34-c2b108174890"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5367a083-a0c5-4ebe-9270-196e85ceea7f",
+      "name": "Poll again?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1770, 240],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bcb8a279-05c7-4215-abff-1ac87b4cf2d2",
+              "leftValue": "={{ [429, 500, 502, 503, 504].includes($json.statusCode) || ($json.statusCode === 200 && ['pending', 'queued', 'processing', 'running', 'submitted'].includes($json.body?.data?.status)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e8cdd520-3894-495e-82b3-220d913f3b53",
+      "name": "Task error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [1990, 310],
+      "parameters": {
+        "errorMessage": "={{ 'Task ' + $('Accepted task').first().json.body.data.id + ' (HTTP ' + $json.statusCode + '): ' + ($json.body?.error?.message || $json.body?.data?.error?.message || $json.body?.data?.error_message || $json.body?.data?.status || 'unexpected response') }}"
+      }
+    },
+    {
+      "id": "20f5af29-181a-46e5-9912-19c9ae4f91ec",
+      "name": "Poll expired",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [1330, 420],
+      "parameters": {
+        "errorMessage": "={{ 'Polling timed out. Resume GET /v1/tasks/' + $('Accepted task').first().json.body.data.id }}"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [[{ "node": "Song settings", "type": "main", "index": 0 }]]
+    },
+    "Song settings": {
+      "main": [[{ "node": "Create song", "type": "main", "index": 0 }]]
+    },
+    "Create song": {
+      "main": [[{ "node": "Created?", "type": "main", "index": 0 }]]
+    },
+    "Created?": {
+      "main": [
+        [{ "node": "Accepted task", "type": "main", "index": 0 }],
+        [{ "node": "Retry create?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Retry create?": {
+      "main": [
+        [{ "node": "Wait before submit retry", "type": "main", "index": 0 }],
+        [{ "node": "Create error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Wait before submit retry": {
+      "main": [[{ "node": "Submit time left?", "type": "main", "index": 0 }]]
+    },
+    "Submit time left?": {
+      "main": [
+        [{ "node": "Create song", "type": "main", "index": 0 }],
+        [{ "node": "Submit expired", "type": "main", "index": 0 }]
+      ]
+    },
+    "Accepted task": {
+      "main": [[{ "node": "Wait before poll", "type": "main", "index": 0 }]]
+    },
+    "Wait before poll": {
+      "main": [[{ "node": "Poll time left?", "type": "main", "index": 0 }]]
+    },
+    "Poll time left?": {
+      "main": [
+        [{ "node": "Get task", "type": "main", "index": 0 }],
+        [{ "node": "Poll expired", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get task": {
+      "main": [[{ "node": "Audio ready?", "type": "main", "index": 0 }]]
+    },
+    "Audio ready?": {
+      "main": [
+        [{ "node": "Audio result", "type": "main", "index": 0 }],
+        [{ "node": "Poll again?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll again?": {
+      "main": [
+        [{ "node": "Wait before poll", "type": "main", "index": 0 }],
+        [{ "node": "Task error", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "8f2a9c41-4e7b-4920-9a10-2d4f6a0b7c11"
+}
