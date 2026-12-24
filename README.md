@@ -10,7 +10,7 @@
 [![Powered by BeatAPI](https://img.shields.io/badge/Powered%20by-BeatAPI-7c3aed?style=flat-square)](https://beatapi.io/lyria-api)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
-**[Lyria 4 API Page](https://beatapi.io/lyria-api) · [Audio API Docs](https://docs.beatapi.io/audio-api/lyria) · [Pricing](https://beatapi.io/pricing) · [Get API Key](https://beatapi.io/dashboard/apikeys) · [API Client](https://github.com/BeatAPI/lyria-4-api) · [MCP Server](https://github.com/BeatAPI/lyria-4-mcp) · [Awesome Prompts](https://github.com/BeatAPI/awesome-lyria-4-prompts)**
+**[Lyria 4 API Page](https://beatapi.io/lyria-api) · [Audio API Docs](https://beatapi.io/docs/audio-api/lyria) · [Pricing](https://beatapi.io/pricing) · [Get API Key](https://beatapi.io/dashboard/apikeys) · [API Client](https://github.com/BeatAPI/lyria-4-api) · [MCP Server](https://github.com/BeatAPI/lyria-4-mcp) · [Awesome Prompts](https://github.com/BeatAPI/awesome-lyria-4-prompts)**
 
 **Lyria 4 API** integration for **n8n** — shipping both a full-featured **n8n Community Node** (`n8n-nodes-lyria-4`) and a **zero-install native HTTP workflow JSON** (`workflows/lyria-4-native-http-workflow.json`) that works on **n8n Cloud** and self-hosted n8n without installing any custom packages.
 
@@ -54,7 +54,7 @@ npm test
 ## Pricing & Docs
 
 - **Lyria 4 API:** [beatapi.io/lyria-api](https://beatapi.io/lyria-api)
-- **Audio API Contract:** [docs.beatapi.io/audio-api/lyria](https://docs.beatapi.io/audio-api/lyria) · [docs.beatapi.io/audio-api](https://docs.beatapi.io/audio-api)
+- **Audio API Contract:** [docs.beatapi.io/audio-api/lyria](https://beatapi.io/docs/audio-api/lyria) · [docs.beatapi.io/audio-api](https://beatapi.io/docs/audio-api)
 - **Live Pricing:** [beatapi.io/pricing](https://beatapi.io/pricing)
 - **Hosted MCP:** [beatapi.io/mcp](https://beatapi.io/mcp)
 
