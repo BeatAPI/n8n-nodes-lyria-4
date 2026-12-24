@@ -54,7 +54,7 @@ npm test
 ## Pricing & Docs
 
 - **Lyria 4 API:** [beatapi.io/lyria-api](https://beatapi.io/lyria-api)
-- **Audio API Contract:** [docs.beatapi.io/audio-api/lyria](https://beatapi.io/docs/audio-api/lyria) · [docs.beatapi.io/audio-api](https://beatapi.io/docs/audio-api)
+- **Audio API Contract:** [beatapi.io/docs/audio-api/lyria](https://beatapi.io/docs/audio-api/lyria) · [beatapi.io/docs/audio-api](https://beatapi.io/docs/audio-api)
 - **Live Pricing:** [beatapi.io/pricing](https://beatapi.io/pricing)
 - **Hosted MCP:** [beatapi.io/mcp](https://beatapi.io/mcp)
 
